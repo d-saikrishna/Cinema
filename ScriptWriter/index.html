@@ -9,7 +9,7 @@
 <!-- WhatsApp / Open Graph Social Media Meta Tags -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="ScriptWriter" />
-    <meta property="og:description" content="Write screenplays in Telugu(RTS) and English" />
+    <meta property="og:description" content="Write screenplays in Telugu(transliteration) and English" />
     <meta property="og:url" content="https://d-saikrishna.github.io/Cinema/ScriptWriter.html" />
     
     <!-- The Thumbnail Image
@@ -109,12 +109,64 @@ textarea{display:block;width:100%;border:0;outline:0;resize:none;background:tran
 
 <script>
 /* ---------- Telugu transliteration (phonetic, offline) ---------- */
-/* RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
-const CONS={kh:'ఖ',gh:'ఘ',ch:'ఛ',jh:'ఝ',Th:'ఠ',Dh:'ఢ',th:'థ',dh:'ధ',ph:'ఫ',bh:'భ',sh:'ష','~m':'ఙ','~n':'ఞ',
-k:'క',g:'గ',c:'చ',j:'జ',T:'ట',D:'డ',N:'ణ',t:'త',d:'ద',n:'న',p:'ప',b:'బ',m:'మ',y:'య',r:'ర',l:'ల',L:'ళ',v:'వ',S:'శ',s:'స',h:'హ'};
+/* Improved on RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
+const CONS = {
+  // Aspirated & two-letter consonants
+  kh: 'ఖ', Kh: 'ఖ',
+  gh: 'ఘ', Gh: 'ఘ',
+  ch: 'చ', Ch: 'ఛ', cH: 'ఛ',
+  jh: 'ఝ', Jh: 'ఝ',
+  Th: 'ఠ',
+  Dh: 'ఢ',
+  th: 'థ',
+  dh: 'ధ',
+  ph: 'ఫ', Ph: 'ఫ',
+  bh: 'భ', Bh: 'భ',
+  sh: 'శ', Sh: 'ష', sH: 'ష',
+  zh: 'ళ', Lh: 'ళ',
+  ny: 'ఞ', '~n': 'ఞ',
+  ng: 'ఙ', '~m': 'ఙ',
 
-const VOW={a:['అ',''],aa:['ఆ','ా'],A:['ఆ','ా'],i:['ఇ','ి'],I:['ఈ','ీ'],u:['ఉ','ు'],U:['ఊ','ూ'],R:['ఋ','ృ'],Ru:['ౠ','ౄ'],
-e:['ఎ','ె'],E:['ఏ','ే'],ai:['ఐ','ై'],o:['ఒ','ొ'],O:['ఓ','ో'],au:['ఔ','ౌ']};
+  // Single-letter consonants
+  k: 'క', q: 'క',
+  g: 'గ',
+  c: 'చ',
+  j: 'జ', z: 'జ',
+  T: 'ట',
+  D: 'డ',
+  N: 'ణ',
+  t: 'త',
+  d: 'ద',
+  n: 'న',
+  p: 'ప',
+  b: 'బ',
+  m: 'మ',
+  y: 'య',
+  r: 'ర',
+  l: 'ల',
+  L: 'ళ',
+  v: 'వ', w: 'వ',
+  S: 'శ',
+  s: 'స',
+  h: 'హ',
+  f: 'ఫ'
+};
+const VOW = {
+  a: ['అ', ''],
+  aa: ['ఆ', 'ా'], A: ['ఆ', 'ా'],
+  i: ['ఇ', 'ి'],
+  ii: ['ఈ', 'ీ'], ee: ['ఈ', 'ీ'], I: ['ఈ', 'ీ'],
+  u: ['ఉ', 'ు'],
+  uu: ['ఊ', 'ూ'], oo: ['ఊ', 'ూ'], U: ['ఊ', 'ూ'],
+  ru: ['ఋ', 'ృ'], R: ['ఋ', 'ృ'],
+  rU: ['ౠ', 'ౄ'], Ru: ['ౠ', 'ౄ'],
+  e: ['ఎ', 'ె'],
+  ea: ['ఏ', 'ే'], ae: ['ఏ', 'ే'], E: ['ఏ', 'ే'],
+  ai: ['ఐ', 'ై'], ei: ['ఐ', 'ై'],
+  o: ['ఒ', 'ొ'],
+  oa: ['ఓ', 'ో'], oe: ['ఓ', 'ో'], O: ['ఓ', 'ో'],
+  au: ['ఔ', 'ౌ'], ou: ['ఔ', 'ౌ'], ow: ['ఔ', 'ౌ']
+};
 
 const VIR='్';
 function tr(w){
@@ -429,7 +481,7 @@ function onKey(e,ta,i){
 }
 function pending(ta){
   const p=$('pend-hint');
-  let msg='<span>'+(tele?'Telugu mode: type in RTS (e.g. nEnu, amma, kRshNa); converts on space.':'English mode.')+' Ctrl + Space switches language.</span>';
+  let msg='<span>'+(tele?'Telugu mode: type in ~RTS (e.g. nEnu, amma, kRshNa); converts on space.':'English mode.')+' Ctrl + Space switches language.</span>';
   if(tele&&ta){
     const v=ta.value,c=ta.selectionStart;let s=c;while(s>0&&isL(v[s-1]))s--;
     if(s<c){const w=v.slice(s,c);msg='<span>'+w+' →</span> <b>'+tr(w)+'</b>'}

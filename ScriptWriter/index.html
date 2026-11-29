@@ -110,81 +110,61 @@ textarea{display:block;width:100%;border:0;outline:0;resize:none;background:tran
 <script>
 /* ---------- Telugu transliteration (phonetic, offline) ---------- */
 /* Improved on RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
-const CONS = {
-  // Aspirated & two-letter consonants
-  kh: 'ఖ', Kh: 'ఖ',
-  gh: 'ఘ', Gh: 'ఘ',
-  ch: 'చ', Ch: 'ఛ', cH: 'ఛ',
-  jh: 'ఝ', Jh: 'ఝ',
-  Th: 'ఠ',
-  Dh: 'ఢ',
-  th: 'థ',
-  dh: 'ధ',
-  ph: 'ఫ', Ph: 'ఫ',
-  bh: 'భ', Bh: 'భ',
-  sh: 'ష', Sh: 'శ', sH: 'శ',
-  zh: 'ళ', Lh: 'ళ',
-  ny: 'ఞ', '~n': 'ఞ',
-  ng: 'ఙ', '~m': 'ఙ',
-
-  // Single-letter consonants
-  k: 'క', q: 'క',
-  g: 'గ',
-  c: 'చ',
-  j: 'జ', z: 'జ',
-  T: 'ట',
-  D: 'డ',
-  N: 'ణ',
-  t: 'త',
-  d: 'ద',
-  n: 'న',
-  p: 'ప',
-  b: 'బ',
-  m: 'మ',
-  y: 'య',
-  r: 'ర',
-  l: 'ల',
-  L: 'ళ',
-  v: 'వ', w: 'వ',
-  S: 'శ',
-  s: 'స',
-  h: 'హ',
-  f: 'ఫ'
-};
-
-const VOW = {
-  a: ['అ', ''],
-  aa: ['ఆ', 'ా'], A: ['ఆ', 'ా'],
-  i: ['ఇ', 'ి'],
-  ii: ['ఈ', 'ీ'], ee: ['ఈ', 'ీ'], I: ['ఈ', 'ీ'],
-  u: ['ఉ', 'ు'],
-  uu: ['ఊ', 'ూ'], oo: ['ఊ', 'ూ'], U: ['ఊ', 'ూ'],
-  ru: ['ఋ', 'ృ'], R: ['ఋ', 'ృ'],
-  rU: ['ౠ', 'ౄ'], Ru: ['ౠ', 'ౄ'],
-  e: ['ఎ', 'ె'],
-  ea: ['ఏ', 'ే'], ae: ['ఏ', 'ే'], E: ['ఏ', 'ే'],
-  ai: ['ఐ', 'ై'], ei: ['ఐ', 'ై'],
-  o: ['ఒ', 'ొ'],
-  oa: ['ఓ', 'ో'], oe: ['ఓ', 'ో'], O: ['ఓ', 'ో'],
-  au: ['ఔ', 'ౌ'], ou: ['ఔ', 'ౌ'], ow: ['ఔ', 'ౌ']
-};
+/* ---------- Telugu transliteration (phonetic, offline) ---------- */
+/* RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
+/* RTS core + friendly aliases. Lowercase = short vowel, uppercase = long vowel */
+const CONS={
+  chh:'ఛ',kh:'ఖ',Kh:'ఖ',gh:'ఘ',Gh:'ఘ',ch:'చ',Ch:'ఛ',cH:'ఛ',jh:'ఝ',Jh:'ఝ',Th:'ఠ',Dh:'ఢ',th:'థ',dh:'ధ',
+  ph:'ఫ',Ph:'ఫ',bh:'భ',Bh:'భ',sh:'ష',Sh:'శ',sH:'శ',zh:'ళ',Lh:'ళ',jn:'జ్ఞ','~n':'ఞ','~m':'ఙ',
+  k:'క',K:'క',q:'క',Q:'క',x:'క్ష',g:'గ',G:'గ',c:'చ',C:'చ',j:'జ',J:'జ',z:'జ',Z:'జ',
+  T:'ట',D:'డ',N:'ణ',t:'త',d:'ద',n:'న',p:'ప',P:'ప',b:'బ',B:'బ',m:'మ',y:'య',Y:'య',r:'ర',l:'ల',L:'ళ',
+  v:'వ',V:'వ',w:'వ',W:'వ',S:'శ',s:'స',h:'హ',H:'హ',f:'ఫ',F:'ఫ'};
+const VOW={
+  a:['అ',''],aa:['ఆ','ా'],A:['ఆ','ా'],i:['ఇ','ి'],ii:['ఈ','ీ'],ee:['ఈ','ీ'],I:['ఈ','ీ'],
+  u:['ఉ','ు'],uu:['ఊ','ూ'],oo:['ఊ','ూ'],U:['ఊ','ూ'],R:['ఋ','ృ'],Ru:['ౠ','ౄ'],
+  e:['ఎ','ె'],ea:['ఏ','ే'],ae:['ఏ','ే'],E:['ఏ','ే'],ai:['ఐ','ై'],ei:['ఐ','ై'],
+  o:['ఒ','ొ'],oa:['ఓ','ో'],oe:['ఓ','ో'],O:['ఓ','ో'],au:['ఔ','ౌ'],ou:['ఔ','ౌ'],ow:['ఔ','ౌ']};
 
 const VIR='్';
-function tr(w){
-  let i=0,out='',cons=false;
-  while(i<w.length){
-    const two=w.substr(i,2),one=w[i];
-    if(two==='@m'||two==='@h'){out+=two==='@m'?'ఁ':'ః';cons=false;i+=2;continue}
-    if(one==='^'){if(cons){out+=VIR;cons=false}i++;continue}
-    if(one==='_'){cons=false;i++;continue}
-    if(one==='M'){out+='ం';cons=false;i++;continue}
-    let v=VOW[two]?[VOW[two],2]:VOW[one]?[VOW[one],1]:null;
-    if(v){out+=cons?v[0][1]:v[0][0];cons=false;i+=v[1];continue}
-    let c=CONS[two]?[CONS[two],2]:CONS[one]?[CONS[one],1]:null;
-    if(c){if(cons)out+=VIR;out+=c[0];cons=true;i+=c[1];continue}
-    if(cons)out+=VIR;cons=false;out+=one;i++;
+function tr(w) {
+  let i = 0, out = '', cons = false;
+  const ANUSVARA_BEFORE = new Set([
+    'k', 'K', 'q', 'Q', 'x',
+    'g', 'G',
+    'c', 'C',
+    'j', 'J', 'z', 'Z',
+    'T', 'D',
+    't', 'd',
+    'p', 'P',
+    'b', 'B',
+    'h', 'H'
+  ]);
+
+  while (i < w.length) {
+    const three = w.substr(i, 3), two = w.substr(i, 2), one = w[i];
+    if (two === '@m' || two === '@h') { out += two === '@m' ? 'ఁ' : 'ః'; cons = false; i += 2; continue; }
+    if (one === '^') { if (cons) { out += VIR; cons = false; } i++; continue; }
+    if (one === '_') { cons = false; i++; continue; }
+    if (one === 'M') { out += 'ం'; cons = false; i++; continue; }
+
+    // 1. Word-final single 'm' -> anusvara (ం)  [e.g., dukaanam -> దుకానం]
+    if (one === 'm' && i === w.length - 1 && w[i - 1] !== 'm') {
+      out += 'ం'; cons = false; i++; continue;
+    }
+
+    // 2. 'm' before stops or 'h' -> anusvara (ం)  [e.g., pamchakarla -> పంచకర్ల, simham -> సింహం]
+    //    Keeps 'మ్' before y, r, l, v, s, S, m, n  [e.g., ramya -> రమ్య, amma -> అమ్మ]
+    if (one === 'm' && ANUSVARA_BEFORE.has(w[i + 1])) {
+      out += 'ం'; cons = false; i++; continue;
+    }
+
+    let v = VOW[two] ? [VOW[two], 2] : VOW[one] ? [VOW[one], 1] : null;
+    if (v) { out += cons ? v[0][1] : v[0][0]; cons = false; i += v[1]; continue; }
+    let c = CONS[three] ? [CONS[three], 3] : CONS[two] ? [CONS[two], 2] : CONS[one] ? [CONS[one], 1] : null;
+    if (c) { if (cons) out += VIR; out += c[0]; cons = true; i += c[1]; continue; }
+    if (cons) out += VIR; cons = false; out += one; i++;
   }
-  if(cons)out+=VIR;
+  if (cons) out += VIR;
   return out;
 }
 const isL=ch=>/[A-Za-z~^_@]/.test(ch);

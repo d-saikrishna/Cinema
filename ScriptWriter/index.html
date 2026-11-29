@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="author" content="Krishna Dammalapati">
+<meta name="description" content="ScriptWriter — Write screenplays and essays in English or Telugu with offline phonetic transliteration and local file saving.">
+<title>ScriptWriter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Noto+Sans+Telugu:wght@400;700&display=swap">
+<style>
+:root{--bg:#f6f4ef;--paper:#fff;--ink:#1c1c1c;--mute:#777;--line:#ddd7cb;--acc:#b4381e;--accbg:#fbe9e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--paper:#222221;--ink:#ecebe6;--mute:#9a988f;--line:#3a3935;--acc:#ee7a5f;--accbg:#3a2620}}
+:root[data-theme="dark"]{--bg:#171716;--paper:#222221;--ink:#ecebe6;--mute:#9a988f;--line:#3a3935;--acc:#ee7a5f;--accbg:#3a2620}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Telugu",system-ui,sans-serif}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+button,input{font:inherit;color:inherit}
+button{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.on{background:var(--accbg);border-color:var(--acc);color:var(--acc);font-weight:700}
+
+.start{max-width:560px;margin:0 auto;padding:40px 20px}
+.start h1{font-family:"Courier Prime","Courier New",monospace;margin:0 0 4px}
+.start p{color:var(--mute);margin:0 0 24px}
+.start input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);margin:6px 0 16px}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.kind{padding:16px;text-align:left;border-radius:10px}.kind b{display:block}.kind span{font-size:13px;color:var(--mute)}
+.start-actions{display:grid;grid-template-columns:1fr auto;gap:10px}
+.go{width:100%;padding:12px;background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.open-sys{padding:12px 16px;white-space:nowrap}
+.files{margin-top:32px}.file{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.file .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file small{color:var(--mute)}
+.start-foot{margin-top:44px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar .t{font-weight:700;flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved{font-size:13px;color:var(--mute)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:52px;z-index:4}
+.page{max-width:760px;margin:16px auto 120px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:40px 48px;min-height:70vh;font-family:"Courier Prime","Courier New",monospace,"Noto Sans Telugu"}
+@media(max-width:600px){.page{padding:20px 16px;margin:8px}}
+textarea{display:block;width:100%;border:0;outline:0;resize:none;background:transparent;color:inherit;font:inherit;line-height:1.6;padding:2px 4px;overflow:hidden;border-radius:4px}
+.blk{margin:0}.blk.act textarea{background:color-mix(in srgb,var(--accbg) 55%,transparent)}
+.t-scene{margin-top:18px}.t-scene textarea{font-weight:700;text-transform:uppercase}
+.t-action{margin-top:10px}
+.t-char{margin:14px 0 0 38%;width:62%}.t-paren{margin-left:30%;width:45%}.t-paren textarea{font-style:italic}
+.t-dialogue{margin-left:20%;width:62%}
+.t-trans{margin-top:12px;text-align:right}.t-trans textarea{text-align:right;text-transform:uppercase}
+.essay textarea{font-family:"Noto Sans Telugu",Georgia,serif;font-size:18px;line-height:1.8;min-height:60vh}
+.pend{position:fixed;left:0;right:0;bottom:0;padding:8px 14px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line);font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pend-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pend b{color:var(--ink);font-size:16px}
+.pend-credit{font-size:12px;white-space:nowrap}
+@media print{.bar,.tools,.pend{display:none}body{background:#fff}.page{border:0;margin:0;max-width:none}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="start" class="start" hidden>
+  <h1>ScriptWriter</h1>
+  <p>Write in English or Telugu. Auto-saved in your browser, or save directly to a file on your computer.</p>
+  <label for="fname"><b>File name</b></label>
+  <input type="text" id="fname" placeholder="e.g. My first script" autocomplete="off">
+  <div class="kinds">
+    <button class="kind on" data-k="screenplay"><b>Screenplay</b><span>Scene headings, action, character, dialogue</span></button>
+    <button class="kind" data-k="essay"><b>Essay / plain text</b><span>Just a clean page to write</span></button>
+  </div>
+  <div class="start-actions">
+    <button class="go" id="go">Start writing</button>
+    <button class="open-sys" id="openSys" title="Open a .script.json or .txt file from your computer">Open file…</button>
+  </div>
+  <input type="file" id="fileInput" accept=".json,.txt,.md,.fountain" hidden>
+  <div class="files" id="files"></div>
+  <footer class="start-foot">
+    <span>Built by <a href="https://d-saikrishna.github.io/" target="_blank" rel="noopener">Krishna Dammalapati</a></span>
+    <!-- <a href="https://d-saikrishna.github.io/" target="_blank" rel="noopener">d-saikrishna.github.io</a> -->
+  </footer>
+</div>
+
+<div id="app" hidden>
+  <div class="bar">
+    <button id="back">← Files</button>
+    <span class="t" id="title"></span>
+    <span class="saved" id="saved"></span>
+    <button id="lang" title="Ctrl + Space">English</button>
+    <button id="saveFile" title="Save to your computer (Ctrl + S)">Save file</button>
+    <button id="saveAs" title="Choose folder and file name on your computer">Save as…</button>
+    <button id="copy">Copy</button>
+    <button id="print">Print</button>
+  </div>
+  <div class="tools" id="tools" hidden></div>
+  <div class="page" id="page"></div>
+  <div class="pend" id="pend" hidden>
+    <div class="pend-hint" id="pend-hint"></div>
+    <div class="pend-credit">Built by <a href="https://d-saikrishna.github.io/" target="_blank" rel="noopener">Krishna Dammalapati</a> (Actor)</div>
+  </div>
+</div>
+
+<script>
+/* ---------- Telugu transliteration (phonetic, offline) ---------- */
+/* RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
+const CONS={kh:'ఖ',gh:'ఘ',ch:'ఛ',jh:'ఝ',Th:'ఠ',Dh:'ఢ',th:'థ',dh:'ధ',ph:'ఫ',bh:'భ',sh:'ష','~m':'ఙ','~n':'ఞ',
+k:'క',g:'గ',c:'చ',j:'జ',T:'ట',D:'డ',N:'ణ',t:'త',d:'ద',n:'న',p:'ప',b:'బ',m:'మ',y:'య',r:'ర',l:'ల',L:'ళ',v:'వ',S:'శ',s:'స',h:'హ'};
+const VOW={a:['అ',''],A:['ఆ','ా'],i:['ఇ','ి'],I:['ఈ','ీ'],u:['ఉ','ు'],U:['ఊ','ూ'],R:['ఋ','ృ'],Ru:['ౠ','ౄ'],
+e:['ఎ','ె'],E:['ఏ','ే'],ai:['ఐ','ై'],o:['ఒ','ొ'],O:['ఓ','ో'],au:['ఔ','ౌ']};
+const VIR='్';
+function tr(w){
+  let i=0,out='',cons=false;
+  while(i<w.length){
+    const two=w.substr(i,2),one=w[i];
+    if(two==='@m'||two==='@h'){out+=two==='@m'?'ఁ':'ః';cons=false;i+=2;continue}
+    if(one==='^'){if(cons){out+=VIR;cons=false}i++;continue}
+    if(one==='_'){cons=false;i++;continue}
+    if(one==='M'){out+='ం';cons=false;i++;continue}
+    let v=VOW[two]?[VOW[two],2]:VOW[one]?[VOW[one],1]:null;
+    if(v){out+=cons?v[0][1]:v[0][0];cons=false;i+=v[1];continue}
+    let c=CONS[two]?[CONS[two],2]:CONS[one]?[CONS[one],1]:null;
+    if(c){if(cons)out+=VIR;out+=c[0];cons=true;i+=c[1];continue}
+    if(cons)out+=VIR;cons=false;out+=one;i++;
+  }
+  if(cons)out+=VIR;
+  return out;
+}
+const isL=ch=>/[A-Za-z~^_@]/.test(ch);
+
+/* ---------- storage ---------- */
+const mem={};
+const store={
+  get(k){try{const v=localStorage.getItem(k);return v===null?mem[k]??null:v}catch(e){return mem[k]??null}},
+  set(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch(e){}},
+  del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
+};
+const getIndex=()=>{try{return JSON.parse(store.get('sw:index')||'[]')}catch(e){return[]}};
+const setIndex=a=>store.set('sw:index',JSON.stringify(a));
+
+/* ---------- state ---------- */
+const $=id=>document.getElementById(id);
+const TYPES=[['scene','Scene heading'],['action','Action'],['char','Speaker'],['paren','Parenthetical'],['dialogue','Dialogue'],['trans','Transition']];
+const NEXT={scene:'action',action:'action',char:'dialogue',paren:'dialogue',dialogue:'char',trans:'scene'};
+let doc=null,tele=false,cur=0,kind='screenplay',fileHandle=null;
+
+function save(){
+  if(!doc)return;
+  doc.updated=Date.now();
+  store.set('sw:doc:'+doc.name,JSON.stringify(doc));
+  const idx=getIndex().filter(x=>x.name!==doc.name);
+  idx.unshift({name:doc.name,kind:doc.kind,updated:doc.updated});
+  setIndex(idx);
+  $('saved').textContent=(fileHandle?'Local + ':'')+'Saved ✓ '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+/* ---------- file system save / open (with browser folder picker + fallback) ---------- */
+function formatExportText(d){
+  if(d.kind==='essay')return d.blocks.map(b=>b.x).join('\n\n');
+  return d.blocks.map(b=>{
+    if(!b.x.trim())return '';
+    if(b.t==='scene')return '\n'+b.x.toUpperCase();
+    if(b.t==='char')return '\n        '+b.x.toUpperCase();
+    if(b.t==='paren')return '      '+b.x;
+    if(b.t==='dialogue')return '    '+b.x;
+    if(b.t==='trans')return '\n                '+b.x.toUpperCase();
+    return '\n'+b.x;
+  }).join('\n').trim();
+}
+
+function serializeDoc(d,asTxt){
+  return asTxt?formatExportText(d):JSON.stringify({app:'ScriptWriter',version:1,...d},null,2);
+}
+
+function safeFileName(name,ext){
+  const clean=(name||'script').replace(/[\\/:*?"<>|]+/g,'_').trim()||'script';
+  return clean.endsWith(ext)?clean:clean+ext;
+}
+
+function downloadFallback(filename,content,mime){
+  const blob=new Blob([content],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function saveToSystem(forcePicker=false){
+  if(!doc)return;
+  save();
+  const hasFS=typeof window.showSaveFilePicker==='function';
+  if(hasFS){
+    try{
+      if(forcePicker||!fileHandle){
+        fileHandle=await window.showSaveFilePicker({
+          suggestedName:safeFileName(doc.name,'.script.json'),
+          types:[
+            {description:'ScriptWriter Project (.script.json — preserves formatting)',accept:{'application/json':['.json']}},
+            {description:'Plain Text Script (.txt)',accept:{'text/plain':['.txt']}}
+          ]
+        });
+      }
+      const isTxt=fileHandle.name.toLowerCase().endsWith('.txt');
+      const baseName=fileHandle.name.replace(/\.script\.json$|\.json$|\.txt$/i,'');
+      if(baseName&&baseName!==doc.name){
+        const oldName=doc.name;
+        doc.name=baseName;
+        $('title').textContent=doc.name;
+        store.del('sw:doc:'+oldName);
+        setIndex(getIndex().filter(x=>x.name!==oldName));
+      }
+      const writable=await fileHandle.createWritable();
+      await writable.write(serializeDoc(doc,isTxt));
+      await writable.close();
+      save();
+      $('saved').textContent='Saved to '+fileHandle.name+' ✓';
+      return;
+    }catch(err){
+      if(err&&err.name==='AbortError')return;
+    }
+  }
+  const fn=safeFileName(doc.name,'.script.json');
+  downloadFallback(fn,serializeDoc(doc,false),'application/json');
+  $('saved').textContent='Downloaded '+fn+' ✓';
+}
+
+async function openFromSystem(){
+  if(typeof window.showOpenFilePicker==='function'){
+    try{
+      const [handle]=await window.showOpenFilePicker({
+        types:[
+          {description:'ScriptWriter & Text Files',accept:{'application/json':['.json'],'text/plain':['.txt','.md','.fountain']}}
+        ]
+      });
+      const file=await handle.getFile();
+      const text=await file.text();
+      loadImportedFile(file.name,text,handle);
+      return;
+    }catch(err){
+      if(err&&err.name==='AbortError')return;
+    }
+  }
+  $('fileInput').value='';
+  $('fileInput').click();
+}
+
+function loadImportedFile(filename,text,handle=null){
+  const cleanName=filename.replace(/\.script\.json$|\.json$|\.txt$|\.md$|\.fountain$/i,'')||'Imported script';
+  let loaded=null;
+  try{
+    const parsed=JSON.parse(text);
+    if(parsed&&Array.isArray(parsed.blocks)){
+      loaded={
+        name:parsed.name||cleanName,
+        kind:parsed.kind==='essay'?'essay':'screenplay',
+        blocks:parsed.blocks.length?parsed.blocks:[{t:'scene',x:''}],
+        created:parsed.created||Date.now()
+      };
+    }
+  }catch(e){}
+  if(!loaded){
+    const lines=text.replace(/\r\n/g,'\n').split('\n');
+    const blocks=lines.length?lines.map(l=>({t:'action',x:l})):[{t:'scene',x:''}];
+    loaded={name:cleanName,kind:'screenplay',blocks,created:Date.now()};
+  }
+  doc=loaded;
+  fileHandle=handle;
+  save();
+  enter();
+}
+
+$('saveFile').onclick=()=>saveToSystem(false);
+$('saveAs').onclick=()=>saveToSystem(true);
+$('openSys').onclick=()=>openFromSystem();
+$('fileInput').onchange=e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>loadImportedFile(f.name,String(r.result||''),null);
+  r.readAsText(f);
+};
+
+/* ---------- start screen ---------- */
+function showStart(){
+  doc=null;fileHandle=null;$('app').hidden=true;$('start').hidden=false;$('pend').hidden=true;
+  const box=$('files');box.innerHTML='';
+  const idx=getIndex();
+  if(idx.length){
+    const h=document.createElement('b');h.textContent='Recent browser drafts';box.appendChild(h);
+    idx.forEach(f=>{
+      const r=document.createElement('div');r.className='file';
+      const n=document.createElement('span');n.className='n';n.textContent=f.name+' ';
+      const s=document.createElement('small');s.textContent=(f.kind==='essay'?'Essay':'Screenplay')+' · '+new Date(f.updated).toLocaleDateString();
+      n.appendChild(s);
+      const o=document.createElement('button');o.textContent='Open';o.onclick=()=>openDoc(f.name);
+      const d=document.createElement('button');d.textContent='Delete';
+      d.onclick=()=>{if(confirm('Delete “'+f.name+'” from browser storage?')){store.del('sw:doc:'+f.name);setIndex(getIndex().filter(x=>x.name!==f.name));showStart()}};
+      r.append(n,o,d);box.appendChild(r);
+    });
+  }
+}
+document.querySelectorAll('.kind').forEach(b=>b.onclick=()=>{
+  kind=b.dataset.k;document.querySelectorAll('.kind').forEach(x=>x.classList.toggle('on',x===b));
+});
+$('go').onclick=()=>{
+  const name=$('fname').value.trim();
+  if(!name){$('fname').focus();return}
+  if(getIndex().some(x=>x.name===name)){openDoc(name);return}
+  fileHandle=null;
+  doc={name,kind,blocks:[{t:kind==='essay'?'para':'scene',x:''}],created:Date.now()};
+  save();enter();
+};
+$('fname').addEventListener('keydown',e=>{if(e.key==='Enter')$('go').click()});
+function openDoc(name){
+  try{doc=JSON.parse(store.get('sw:doc:'+name))}catch(e){doc=null}
+  if(!doc){alert('Could not open that file.');return}
+  fileHandle=null;
+  enter();
+}
+function enter(){
+  $('start').hidden=true;$('app').hidden=false;$('pend').hidden=false;
+  $('title').textContent=doc.name;$('saved').textContent='Saved ✓';
+  $('tools').hidden=doc.kind==='essay';
+  cur=0;buildTools();render();updLang();
+}
+$('back').onclick=()=>{save();showStart()};
+
+/* ---------- toolbar ---------- */
+function buildTools(){
+  const t=$('tools');t.innerHTML='';
+  TYPES.forEach(([k,l])=>{
+    const b=document.createElement('button');b.textContent=l;b.dataset.k=k;
+    b.onmousedown=e=>e.preventDefault();
+    b.onclick=()=>{setType(cur,k)};
+    t.appendChild(b);
+  });
+}
+function markTools(){
+  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',doc.blocks[cur]&&b.dataset.k===doc.blocks[cur].t));
+}
+function setType(i,k){
+  doc.blocks[i].t=k;save();render(i);
+}
+
+/* ---------- render ---------- */
+function grow(ta){ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'}
+function render(focusIdx,caretEnd){
+  const page=$('page');page.innerHTML='';
+  page.className='page'+(doc.kind==='essay'?' essay':'');
+  doc.blocks.forEach((b,i)=>{
+    const d=document.createElement('div');d.className='blk t-'+b.t+(i===cur?' act':'');
+    const ta=document.createElement('textarea');ta.rows=1;ta.value=b.x;ta.dataset.i=i;
+    ta.spellcheck=false;
+    ta.placeholder=doc.kind==='essay'?'Start writing…':({scene:'INT. PLACE – DAY',action:'Describe what happens…',char:'SPEAKER',paren:'(softly)',dialogue:'Dialogue…',trans:'CUT TO:'})[b.t];
+    ta.addEventListener('input',e=>onInput(e,ta,i));
+    ta.addEventListener('keydown',e=>onKey(e,ta,i));
+    ta.addEventListener('focus',()=>{cur=i;document.querySelectorAll('.blk').forEach((x,j)=>x.classList.toggle('act',j===i));markTools();pending(ta)});
+    ta.addEventListener('keyup',()=>pending(ta));
+    ta.addEventListener('click',()=>pending(ta));
+    ta.addEventListener('blur',()=>{commitWord(ta,i,true)});
+    d.appendChild(ta);page.appendChild(d);grow(ta);
+  });
+  if(focusIdx!==undefined){
+    const ta=page.querySelectorAll('textarea')[focusIdx];
+    if(ta){ta.focus();if(caretEnd!==false){ta.selectionStart=ta.selectionEnd=ta.value.length}}
+  }
+  markTools();
+}
+
+/* ---------- typing + transliteration ---------- */
+function commitWord(ta,i,all){
+  if(!tele)return;
+  let v=ta.value,c=all?v.length:ta.selectionStart;
+  if(all){
+    const nv=v.replace(/[A-Za-z~^_@]+/g,tr);
+    if(nv!==v){ta.value=nv;doc.blocks[i].x=nv;save();grow(ta)}
+    return;
+  }
+  let e=c;while(e>0&&!isL(v[e-1]))e--;
+  let s=c;while(s>0&&isL(v[s-1]))s--;
+  if(s<c){
+    const t=tr(v.slice(s,c));
+    ta.value=v.slice(0,s)+t+v.slice(c);
+    ta.selectionStart=ta.selectionEnd=s+t.length;
+  }
+}
+function onInput(e,ta,i){
+  if(tele&&(e.inputType==='insertText'||e.inputType==='insertLineBreak')){
+    const c=ta.selectionStart,v=ta.value,last=v[c-1];
+    if(last&&!isL(last)){
+      let s=c-1;while(s>0&&isL(v[s-1]))s--;
+      if(s<c-1){
+        const t=tr(v.slice(s,c-1));
+        ta.value=v.slice(0,s)+t+v.slice(c-1);
+        ta.selectionStart=ta.selectionEnd=s+t.length+1;
+      }
+    }
+  }
+  doc.blocks[i].x=ta.value;save();grow(ta);pending(ta);
+}
+function onKey(e,ta,i){
+  if(e.ctrlKey&&e.code==='Space'){e.preventDefault();tele=!tele;updLang();pending(ta);return}
+  if(doc.kind==='essay')return;
+  if(e.key==='Enter'&&!e.shiftKey){
+    e.preventDefault();
+    commitWord(ta,i,true);doc.blocks[i].x=ta.value;
+    const nt=NEXT[doc.blocks[i].t];
+    doc.blocks.splice(i+1,0,{t:nt,x:''});cur=i+1;save();render(i+1);return;
+  }
+  if(e.key==='Tab'){
+    e.preventDefault();
+    const ks=TYPES.map(t=>t[0]);const n=ks[(ks.indexOf(doc.blocks[i].t)+(e.shiftKey?ks.length-1:1))%ks.length];
+    setType(i,n);cur=i;render(i);return;
+  }
+  if(e.key==='Backspace'&&ta.value===''&&doc.blocks.length>1){
+    e.preventDefault();doc.blocks.splice(i,1);cur=Math.max(0,i-1);save();render(cur);return;
+  }
+  if(e.key==='ArrowUp'&&ta.selectionStart===0&&i>0){e.preventDefault();$('page').querySelectorAll('textarea')[i-1].focus()}
+  if(e.key==='ArrowDown'&&ta.selectionStart===ta.value.length&&i<doc.blocks.length-1){e.preventDefault();$('page').querySelectorAll('textarea')[i+1].focus()}
+}
+function pending(ta){
+  const p=$('pend-hint');
+  let msg='<span>'+(tele?'Telugu mode: type in RTS (e.g. nEnu, amma, kRshNa); converts on space.':'English mode.')+' Ctrl + Space switches language.</span>';
+  if(tele&&ta){
+    const v=ta.value,c=ta.selectionStart;let s=c;while(s>0&&isL(v[s-1]))s--;
+    if(s<c){const w=v.slice(s,c);msg='<span>'+w+' →</span> <b>'+tr(w)+'</b>'}
+  }
+  p.innerHTML=msg;
+}
+function updLang(){
+  $('lang').textContent=tele?'తెలుగు (Telugu)':'English';
+  $('lang').classList.toggle('on',tele);
+  pending(document.activeElement&&document.activeElement.tagName==='TEXTAREA'?document.activeElement:null);
+}
+$('lang').onmousedown=e=>e.preventDefault();
+$('lang').onclick=()=>{
+  const ta=document.activeElement;
+  if(tele&&ta&&ta.tagName==='TEXTAREA'){commitWord(ta,+ta.dataset.i,true);doc.blocks[+ta.dataset.i].x=ta.value;save()}
+  tele=!tele;updLang();
+  const t=$('page').querySelectorAll('textarea')[cur];if(t)t.focus();
+};
+
+/* ---------- copy / print / shortcuts ---------- */
+$('copy').onclick=()=>{
+  const txt=formatExportText(doc);
+  const done=()=>{$('copy').textContent='Copied ✓';setTimeout(()=>$('copy').textContent='Copy',1500)};
+  try{navigator.clipboard.writeText(txt).then(done,()=>{})}catch(e){}
+};
+$('print').onclick=()=>{try{window.print()}catch(e){}};
+window.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'&&doc){
+    e.preventDefault();
+    saveToSystem(e.shiftKey);
+  }
+});
+window.addEventListener('beforeunload',()=>{if(doc)save()});
+
+showStart();
+</script>
+</body>
+</html>

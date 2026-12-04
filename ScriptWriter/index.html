@@ -192,7 +192,7 @@ function tr(w) {
   const alias = WORD_ALIASES[w.toLowerCase()];
   if (alias) return alias;
   let i = 0, out = '', cons = false;
-  const ANUSVARA_BEFORE = new Set([
+  const ANUSVARA_BEFORE_M = new Set([
     'k', 'K', 'q', 'Q', 'x',
     'g', 'G',
     'c', 'C',
@@ -203,6 +203,17 @@ function tr(w) {
     'b', 'B',
     'h', 'H'
   ]);
+  const ANUSVARA_BEFORE_N = new Set([
+    'k', 'K', 'q', 'Q', 'x',
+    'g', 'G',
+    'c', 'C',
+    'j', 'J', 'z', 'Z',
+    'T', 'D',
+    't', 'd',
+    'p', 'P',
+    'b', 'B'
+  ]);
+  const VOWEL_CHARS = new Set(['a', 'A', 'e', 'E', 'i', 'I', 'o', 'O', 'u', 'U', 'R']);
 
   while (i < w.length) {
     const three = w.substr(i, 3), two = w.substr(i, 2), one = w[i];
@@ -211,14 +222,19 @@ function tr(w) {
     if (one === '_') { cons = false; i++; continue; }
     if (one === 'M') { out += 'ం'; cons = false; i++; continue; }
 
-    // 1. Word-final single 'm' -> anusvara (ం)  [e.g., dukaanam -> దుకానం]
+    // 1. Word-final single 'm' or post-vowel 'n' -> anusvara (ం) [e.g., dukaanam -> దుకానం, lan -> లం]
     if (one === 'm' && i === w.length - 1 && w[i - 1] !== 'm') {
       out += 'ం'; cons = false; i++; continue;
     }
+    if (one === 'n' && i === w.length - 1 && i > 0 && w[i - 1] !== 'n' && VOWEL_CHARS.has(w[i - 1])) {
+      out += 'ం'; cons = false; i++; continue;
+    }
 
-    // 2. 'm' before stops or 'h' -> anusvara (ం)  [e.g., pamchakarla -> పంచకర్ల, simham -> సింహం]
-    //    Keeps 'మ్' before y, r, l, v, s, S, m, n  [e.g., ramya -> రమ్య, amma -> అమ్మ]
-    if (one === 'm' && ANUSVARA_BEFORE.has(w[i + 1])) {
+    // 2. 'm' before stops or 'h', and post-vowel 'n' before stops -> anusvara (ం) [e.g., mingu -> మింగు]
+    if (one === 'm' && ANUSVARA_BEFORE_M.has(w[i + 1])) {
+      out += 'ం'; cons = false; i++; continue;
+    }
+    if (one === 'n' && i > 0 && VOWEL_CHARS.has(w[i - 1]) && ANUSVARA_BEFORE_N.has(w[i + 1])) {
       out += 'ం'; cons = false; i++; continue;
     }
 

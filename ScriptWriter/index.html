@@ -51,6 +51,9 @@ button:hover{border-color:var(--acc)}button.on{background:var(--accbg);border-co
 .page{max-width:760px;margin:16px auto 120px;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:40px 48px;min-height:70vh;font-family:"Courier Prime","Courier New",monospace,"Noto Sans Telugu"}
 @media(max-width:600px){.page{padding:20px 16px;margin:8px}}
 textarea{display:block;width:100%;border:0;outline:0;resize:none;background:transparent;color:inherit;font:inherit;line-height:1.6;padding:2px 4px;overflow:hidden;border-radius:4px}
+.suggestions{display:none;gap:6px;flex-wrap:wrap;padding:5px 4px 8px;margin-left:4px;font:13px/1.4 system-ui,sans-serif}
+.suggestions.show{display:flex}.suggestions button{padding:4px 9px;border-radius:6px;font-family:"Noto Sans Telugu",sans-serif}.suggestions button.selected{border-color:var(--acc);background:var(--accbg);color:var(--acc);font-weight:700}
+.suggestions small{width:100%;color:var(--mute);font-size:11px}
 .blk{margin:0}.blk.act textarea{background:color-mix(in srgb,var(--accbg) 55%,transparent)}
 .t-scene{margin-top:18px}.t-scene textarea{font-weight:700;text-transform:uppercase}
 .t-action{margin-top:10px}
@@ -109,10 +112,53 @@ textarea{display:block;width:100%;border:0;outline:0;resize:none;background:tran
 
 <script>
 /* ---------- Telugu transliteration (phonetic, offline) ---------- */
-/* Improved on RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
-/* ---------- Telugu transliteration (phonetic, offline) ---------- */
-/* RTS (Rice Transliteration Scheme): lowercase = short vowel, uppercase = long vowel */
-/* RTS core + friendly aliases. Lowercase = short vowel, uppercase = long vowel */
+/*
+  Flexible Telugu typing:
+  - Keep the precise RTS-style spellings for users who want them.
+  - Accept common chat spellings and familiar word-level variants as aliases.
+  - Match aliases case-insensitively, so nenu / nEnu / NENU work alike.
+  - Unknown words continue through the phonetic transliterator below.
+*/
+
+const WORD_ALIASES = {
+  // Pronouns and everyday words
+  nenu:'నేను', naenu:'నేను', nen:'నేను',
+  nuvvu:'నువ్వు', nuv:'నువ్వు',
+  meeru:'మీరు', miru:'మీరు',
+  memu:'మేము', maemu:'మేము',
+  manam:'మనం', manamu:'మనం',
+  vaallu:'వాళ్ళు', vallu:'వాళ్ళు', valu:'వాళ్ళు',
+  veellu:'వీళ్ళు', villu:'వీళ్ళు',
+  idi:'ఇది', idhi:'ఇది', adi:'అది', adhi:'అది',
+  ivvi:'ఇవి', avi:'అవి',
+  // Questions and connectors
+  enduku:'ఎందుకు', yenduku:'ఎందుకు', endhuku:'ఎందుకు',
+  emiti:'ఏమిటి', emi:'ఏమి', em:'ఏం', enti:'ఏంటి', yenti:'ఏంటి',
+  ela:'ఎలా', elaa:'ఎలా', yela:'ఎలా',
+  ekkada:'ఎక్కడ', yekkada:'ఎక్కడ', akkada:'అక్కడ', ikkada:'ఇక్కడ',
+  eppudu:'ఎప్పుడు', yeppudu:'ఎప్పుడు', appudu:'అప్పుడు', ippudu:'ఇప్పుడు',
+  ante:'అంటే', aithe:'అయితే', ayithe:'అయితే', kani:'కానీ', kaani:'కానీ',
+  // Common verbs and responses
+  avunu:'అవును', avun:'అవును', avna:'అవునా', avunaa:'అవునా',
+  kaadu:'కాదు', kadu:'కాదు', kadhu:'కాదు',
+  ledu:'లేదు', ledhu:'లేదు',
+  undi:'ఉంది', vundi:'ఉంది', unnadi:'ఉన్నది',
+  unnanu:'ఉన్నాను', unnaru:'ఉన్నారు',
+  vachanu:'వచ్చాను', vacchanu:'వచ్చాను', vachha:'వచ్చా',
+  vastanu:'వస్తాను', vasta:'వస్తా', ostanu:'వస్తాను', osta:'వస్తా',
+  cheppu:'చెప్పు', cheppandi:'చెప్పండి', cheppanu:'చెప్పాను',
+  chesanu:'చేశాను', chesaru:'చేశారు', chestunna:'చేస్తున్నా',
+  // Everyday descriptions
+  chala:'చాలా', chaala:'చాలా', baaga:'బాగా', baga:'బాగా',
+  bagundi:'బాగుంది', baagundi:'బాగుంది', baagundhi:'బాగుంది',
+  manchidi:'మంచిది', manchi:'మంచి', andaru:'అందరూ', andaroo:'అందరూ',
+  andariki:'అందరికీ', kuda:'కూడా', kooda:'కూడా',
+  ippatiki:'ఇప్పటికీ', tarvata:'తర్వాత', taruvata:'తర్వాత',
+  telugu:'తెలుగు', telugulo:'తెలుగులో',
+  amma:'అమ్మ', nanna:'నాన్న', akka:'అక్క', anna:'అన్న',
+  prema:'ప్రేమ', istam:'ఇష్టం', ishtam:'ఇష్టం',
+};
+
 const CONS={
   chh:'ఛ',kh:'ఖ',Kh:'ఖ',gh:'ఘ',Gh:'ఘ',ch:'చ',Ch:'ఛ',cH:'ఛ',jh:'ఝ',Jh:'ఝ',Th:'ఠ',Dh:'ఢ',th:'థ',dh:'ధ',
   ph:'ఫ',Ph:'ఫ',bh:'భ',Bh:'భ',sh:'ష',Sh:'శ',sH:'శ',zh:'ళ',Lh:'ళ',jn:'జ్ఞ','~n':'ఞ','~m':'ఙ',
@@ -125,8 +171,26 @@ const VOW={
   e:['ఎ','ె'],ea:['ఏ','ే'],ae:['ఏ','ే'],E:['ఏ','ే'],ai:['ఐ','ై'],ei:['ఐ','ై'],
   o:['ఒ','ొ'],oa:['ఓ','ో'],oe:['ఓ','ో'],O:['ఓ','ో'],au:['ఔ','ౌ'],ou:['ఔ','ౌ'],ow:['ఔ','ౌ']};
 
+// Curated alternatives for genuinely ambiguous roman spellings.
+// The first item is the default; users can choose another before committing.
+const WORD_SUGGESTIONS = {
+  kala:['కల','కాల','కళ'],
+  kaala:['కాల','కల'],
+  katha:['కథ','కాత'],
+  pata:['పట','పాట','పత'],
+  pada:['పద','పాద','పడ'],
+  mara:['మర','మరా'],
+  vara:['వర','వారం','వార'],
+  mana:['మన','మాన'],
+  bala:['బల','బాల'],
+  mala:['మల','మాల'],
+  sari:['సరి','సారి'],
+  dina:['దిన','దీన']
+};
 const VIR='్';
 function tr(w) {
+  const alias = WORD_ALIASES[w.toLowerCase()];
+  if (alias) return alias;
   let i = 0, out = '', cons = false;
   const ANUSVARA_BEFORE = new Set([
     'k', 'K', 'q', 'Q', 'x',
@@ -392,6 +456,7 @@ function render(focusIdx,caretEnd){
   doc.blocks.forEach((b,i)=>{
     const d=document.createElement('div');d.className='blk t-'+b.t+(i===cur?' act':'');
     const ta=document.createElement('textarea');ta.rows=1;ta.value=b.x;ta.dataset.i=i;
+    const sug=document.createElement('div');sug.className='suggestions';sug.dataset.suggestions='';
     ta.spellcheck=false;
     ta.placeholder=doc.kind==='essay'?'Start writing…':({scene:'INT. PLACE – DAY',action:'Describe what happens…',char:'SPEAKER',paren:'(softly)',dialogue:'Dialogue…',trans:'CUT TO:'})[b.t];
     ta.addEventListener('input',e=>onInput(e,ta,i));
@@ -399,8 +464,8 @@ function render(focusIdx,caretEnd){
     ta.addEventListener('focus',()=>{cur=i;document.querySelectorAll('.blk').forEach((x,j)=>x.classList.toggle('act',j===i));markTools();pending(ta)});
     ta.addEventListener('keyup',()=>pending(ta));
     ta.addEventListener('click',()=>pending(ta));
-    ta.addEventListener('blur',()=>{commitWord(ta,i,true)});
-    d.appendChild(ta);page.appendChild(d);grow(ta);
+    ta.addEventListener('blur',()=>{commitWord(ta,i,true);sug.classList.remove('show')});
+    d.appendChild(ta);d.appendChild(sug);page.appendChild(d);grow(ta);
   });
   if(focusIdx!==undefined){
     const ta=page.querySelectorAll('textarea')[focusIdx];
@@ -426,6 +491,76 @@ function commitWord(ta,i,all){
     ta.selectionStart=ta.selectionEnd=s+t.length;
   }
 }
+function currentRomanWord(ta){
+  const v=ta.value,c=ta.selectionStart;let s=c;
+  while(s>0&&isL(v[s-1]))s--;
+  return {start:s,end:c,word:v.slice(s,c)};
+}
+// Generate alternatives from case-sensitive consonants and vowel length.
+// Only one spelling change is made at a time to keep suggestions predictable.
+function getSuggestions(word){
+  const spellings=[word];
+  const add=s=>{if(s && !spellings.includes(s))spellings.push(s)};
+  const pairs=['dD','tT','nN','lL','sS','cC','jJ','gG','kK','pP','bB','vV','wW','hH','fF'];
+  for(let i=0;i<word.length;i++){
+    const ch=word[i];
+    for(const pair of pairs){
+      if(pair.includes(ch)) add(word.slice(0,i)+(ch===pair[0]?pair[1]:pair[0])+word.slice(i+1));
+    }
+  }
+  const longToShort={aa:'a',ii:'i',uu:'u',ee:'e',oo:'o'};
+  for(let i=0;i<word.length;i++){
+    const pair=word.slice(i,i+2).toLowerCase();
+    if(longToShort[pair]) add(word.slice(0,i)+longToShort[pair]+word.slice(i+2));
+    const ch=word[i].toLowerCase();
+    if('aiueo'.includes(ch) && word[i+1]?.toLowerCase()!==ch)
+      add(word.slice(0,i)+word[i]+word[i]+word.slice(i+1));
+  }
+  const results=[];
+  for(const spelling of spellings){
+    const value=tr(spelling);
+    if(value && !results.includes(value)) results.push(value);
+    if(results.length>=5) break;
+  }
+  for(const value of (WORD_SUGGESTIONS[word.toLowerCase()]||[]))
+    if(!results.includes(value) && results.length<5) results.push(value);
+  return results;
+}
+function showSuggestions(ta){
+  const box=ta.parentElement.querySelector('[data-suggestions]');
+  if(!box)return;
+  box.innerHTML='';
+  if(!tele){box.classList.remove('show');return;}
+  const {start,end,word}=currentRomanWord(ta);
+  if(!word){box.classList.remove('show');return;}
+  const options=getSuggestions(word);
+  if(options.length<2){box.classList.remove('show');return;}
+  const sameWord=box.dataset.word===word && box.dataset.start===String(start) && box.dataset.end===String(end);
+  const wasNavigating=box.dataset.navigating==='true';
+  const previousIndex=Number(box.dataset.activeIndex??-1);
+  box.dataset.word=word;box.dataset.start=String(start);box.dataset.end=String(end);
+  box.dataset.activeIndex=wasNavigating&&sameWord?String(Math.min(Math.max(previousIndex,0),options.length-1)):'-1';
+  options.forEach((value,index)=>{
+    const b=document.createElement('button');b.type='button';b.textContent=(index+1)+'  '+value;b.dataset.suggestionIndex=index;
+    b.title='Select suggestion '+(index+1);
+    b.onmousedown=e=>e.preventDefault();
+    b.onclick=()=>{
+      const v=ta.value;ta.value=v.slice(0,start)+value+v.slice(end);
+      const pos=start+value.length;ta.selectionStart=ta.selectionEnd=pos;
+      doc.blocks[+ta.dataset.i].x=ta.value;save();grow(ta);box.classList.remove('show');box.dataset.navigating='false';box.dataset.activeIndex='-1';ta.focus();pending(ta);
+    };
+    box.appendChild(b);
+  });
+  const hint=document.createElement('small');hint.textContent='↓ suggestions · ← → move · Enter select · Esc close';
+  box.appendChild(hint);box.classList.add('show');
+  if(wasNavigating&&sameWord)setActiveSuggestion(box,Number(box.dataset.activeIndex));
+}
+function setActiveSuggestion(box,index){
+  const buttons=box.querySelectorAll('button');
+  buttons.forEach((button,i)=>{button.classList.toggle('selected',i===index);button.setAttribute('aria-selected',i===index?'true':'false')});
+  box.dataset.activeIndex=String(index);
+  box.dataset.navigating='true';
+}
 function onInput(e,ta,i){
   if(tele&&(e.inputType==='insertText'||e.inputType==='insertLineBreak')){
     const c=ta.selectionStart,v=ta.value,last=v[c-1];
@@ -438,9 +573,36 @@ function onInput(e,ta,i){
       }
     }
   }
-  doc.blocks[i].x=ta.value;save();grow(ta);pending(ta);
+  doc.blocks[i].x=ta.value;save();grow(ta);pending(ta);showSuggestions(ta);
 }
 function onKey(e,ta,i){
+  const box=ta.parentElement.querySelector('[data-suggestions]');
+  const open=tele&&box&&box.classList.contains('show');
+  const navigating=open&&box.dataset.navigating==='true';
+  if(open&&e.key==='ArrowDown'){
+    e.preventDefault();
+    if(box.querySelectorAll('button').length){setActiveSuggestion(box,0);box.dataset.navigating='true'}
+    return;
+  }
+  if(navigating){
+    const buttons=[...box.querySelectorAll('button')];
+    let active=Number(box.dataset.activeIndex??0);
+    // While navigating, keep keyboard focus in the suggestion strip. Do not
+    // let printable keys, cursor movement, or Enter create screenplay blocks.
+    if(e.key==='ArrowRight'){e.preventDefault();setActiveSuggestion(box,(active+1)%buttons.length);return}
+    if(e.key==='ArrowLeft'){e.preventDefault();setActiveSuggestion(box,(active-1+buttons.length)%buttons.length);return}
+    if(e.key==='Enter'){
+      e.preventDefault();
+      const {start,end}=currentRomanWord(ta),value=buttons[active]?.textContent.replace(/^\d+\s*/, '');
+      if(value){const v=ta.value;ta.value=v.slice(0,start)+value+v.slice(end);const pos=start+value.length;ta.selectionStart=ta.selectionEnd=pos;doc.blocks[i].x=ta.value;save();grow(ta)}
+      box.classList.remove('show');box.dataset.navigating='false';box.dataset.activeIndex='-1';ta.focus();pending(ta);return;
+    }
+    if(e.key==='Escape'){
+      e.preventDefault();box.classList.remove('show');box.dataset.navigating='false';box.dataset.activeIndex='-1';ta.focus();return;
+    }
+    e.preventDefault();return;
+  }
+  if(tele&&e.altKey&&/^[1-5]$/.test(e.key)&&open){e.preventDefault();const b=box.querySelectorAll('button')[Number(e.key)-1];if(b)b.click();return}
   if(e.ctrlKey&&e.code==='Space'){e.preventDefault();tele=!tele;updLang();pending(ta);return}
   if(doc.kind==='essay')return;
   if(e.key==='Enter'&&!e.shiftKey){
@@ -462,12 +624,14 @@ function onKey(e,ta,i){
 }
 function pending(ta){
   const p=$('pend-hint');
-  let msg='<span>'+(tele?'Telugu mode: type in ~RTS (e.g. nEnu, amma, kRshNa); converts on space.':'English mode.')+' Ctrl + Space switches language.</span>';
+  let msg='<span>'+(tele?'Telugu mode: type naturally (e.g. nenu, meeru, chala, baagundi, amma); common chat spellings work too.':'English mode.')+' Ctrl + Space switches language.</span>';
   if(tele&&ta){
     const v=ta.value,c=ta.selectionStart;let s=c;while(s>0&&isL(v[s-1]))s--;
     if(s<c){const w=v.slice(s,c);msg='<span>'+w+' →</span> <b>'+tr(w)+'</b>'}
+    showSuggestions(ta);
   }
   p.innerHTML=msg;
+  if(!tele&&ta){const box=ta.parentElement.querySelector('[data-suggestions]');if(box)box.classList.remove('show')}
 }
 function updLang(){
   $('lang').textContent=tele?'తెలుగు (Telugu)':'English';
